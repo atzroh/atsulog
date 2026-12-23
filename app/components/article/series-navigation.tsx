@@ -8,7 +8,7 @@ import { taxonomyHref } from "@/app/lib/article/article-utils";
 import { SECTION_LABEL } from "@/app/components/ui/label-styles";
 import { ArrowLink } from "@/app/components/ui/arrow-link";
 
-/** Links to the previous and next published articles in the series, by seriesOrder. */
+/** Links to the previous and next published articles in the series, by date. */
 export function SeriesNavigation({
   series,
   previous: previousInSeries,

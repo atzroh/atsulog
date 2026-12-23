@@ -50,7 +50,6 @@ export function buildNewArticle(
     title: form.title,
     category: form.category,
     series: form.series,
-    seriesOrder: null,
     tags: form.tags,
     createdAt: now.toISOString(),
     published: form.isPublished,
@@ -81,27 +80,15 @@ export function getSearchTerms(params: ArticleSearchParams): string[] {
 }
 
 /**
- * createdAt, newest first by default; a series goes by seriesOrder, oldest
- * first. A keyword search goes by relevance until an order is chosen.
+ * By date, newest first by default and oldest first within a series. A keyword
+ * search goes by relevance until an order is chosen.
  */
-export function getSortConfig(params: ArticleSearchParams): {
-  field: keyof ArticleMetadata;
-  order: SortOrder;
-} {
-  const orderParam = getParam(params.order);
-  const hasSeries = !!getParam(params.series);
+export function getSortOrder(params: ArticleSearchParams): SortOrder {
+  const order = getParam(params.order);
+  if (order === "asc" || order === "desc") return order;
 
-  const defaultOrder = getSearchTerms(params).length
-    ? "relevance"
-    : hasSeries
-      ? "asc"
-      : "desc";
-
-  return {
-    field: hasSeries ? "seriesOrder" : "createdAt",
-    order:
-      orderParam === "asc" || orderParam === "desc" ? orderParam : defaultOrder,
-  };
+  if (getSearchTerms(params).length > 0) return "relevance";
+  return getParam(params.series) ? "asc" : "desc";
 }
 
 /** The page `pageParam` asks for, clamped to the pages there are (at least one). */
@@ -126,14 +113,14 @@ export function suggestSeriesDefaults(
   articles: ArticleMetadata[],
   current: { title: string; category: string; tags: string },
 ): { title?: string; category?: string; tags?: string } {
-  const previous = articles
+  const inSeries = articles
     .filter((article) => article.series === series)
-    .sort((a, b) => (b.seriesOrder ?? 0) - (a.seriesOrder ?? 0))[0];
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const previous = inSeries.at(-1);
   const suggestion: { title?: string; category?: string; tags?: string } = {};
 
   if (current.title.trim() === "" || /#\d{3}$/.test(current.title)) {
-    const order = previous ? (previous.seriesOrder ?? 0) + 1 : 0;
-    suggestion.title = `${series}#${String(order).padStart(3, "0")}`;
+    suggestion.title = `${series}#${String(inSeries.length).padStart(3, "0")}`;
   }
 
   if (previous) {

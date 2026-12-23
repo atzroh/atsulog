@@ -5,7 +5,6 @@ export type ArticleMetadata = {
   createdAt: string;
   tags: string[];
   series: string | null;
-  seriesOrder: number | null;
   category: string;
   published: boolean;
 };

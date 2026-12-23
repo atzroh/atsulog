@@ -7,7 +7,7 @@ import type {
 import {
   buildArticleSearchUrl,
   getSearchTerms,
-  getSortConfig,
+  getSortOrder,
 } from "@/app/lib/article/article-utils";
 
 type ArticleSortToggleProps = {
@@ -26,7 +26,7 @@ export function ArticleSortToggle({
   searchParams,
   basePath,
 }: ArticleSortToggleProps) {
-  const { order } = getSortConfig(searchParams);
+  const order = getSortOrder(searchParams);
   const orders: SortOrder[] = getSearchTerms(searchParams).length
     ? ["relevance", "desc", "asc"]
     : ["desc", "asc"];
@@ -35,7 +35,7 @@ export function ArticleSortToggle({
 
   // The default order stays out of the URL, so a new search can pick its own.
   const isDefault =
-    getSortConfig({ ...searchParams, order: undefined }).order === next;
+    getSortOrder({ ...searchParams, order: undefined }) === next;
 
   return (
     <Link

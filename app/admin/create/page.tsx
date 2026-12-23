@@ -20,7 +20,6 @@ const INITIAL_METADATA: ArticleMetadata = {
   title: "",
   category: "",
   series: null,
-  seriesOrder: null,
   tags: [],
   createdAt: "",
   published: false,

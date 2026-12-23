@@ -13,7 +13,6 @@ CREATE TABLE IF NOT EXISTS articles (
   title        TEXT NOT NULL,
   category     TEXT NOT NULL,
   series       TEXT,
-  series_order INTEGER,
   content      TEXT NOT NULL,
   created_at   TEXT NOT NULL,
   published    INTEGER NOT NULL

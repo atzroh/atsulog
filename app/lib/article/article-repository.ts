@@ -21,7 +21,7 @@ import type {
 import {
   getParam,
   getSearchTerms,
-  getSortConfig,
+  getSortOrder,
   resolvePage,
   splitTags,
 } from "@/app/lib/article/article-utils";
@@ -37,7 +37,6 @@ type ArticleRow = {
   title: string;
   category: string;
   series: string | null;
-  series_order: number | null;
   tags: string;
   created_at: string;
   published: number;
@@ -50,12 +49,11 @@ type Condition = { sql: string; params: SQLInputValue[] };
 
 // --- Constants ---
 
-const ARTICLE_COLUMNS = `slug, title, category, series, series_order,
-  created_at, published`;
+const ARTICLE_COLUMNS = `slug, title, category, series, created_at, published`;
 
 /** Tags come back as a JSON array, in name order. */
 const selectFrom = (extraColumns: string = "") =>
-  `SELECT a.slug, a.title, a.category, a.series, a.series_order,
+  `SELECT a.slug, a.title, a.category, a.series,
     a.created_at, a.published,
     (SELECT json_group_array(tag ORDER BY tag) FROM article_tags t
       WHERE t.slug = a.slug) AS tags${extraColumns}
@@ -63,11 +61,6 @@ const selectFrom = (extraColumns: string = "") =>
 
 const SELECT_METADATA = selectFrom();
 const SELECT_DETAIL = selectFrom(", a.content");
-
-const SORT_COLUMNS: Partial<Record<keyof ArticleMetadata, string>> = {
-  createdAt: "a.created_at",
-  seriesOrder: "a.series_order",
-};
 
 // --- Public API ---
 
@@ -246,8 +239,8 @@ export async function getTagCounts(): Promise<TagCount[]> {
 export async function getSeriesNeighbors(
   article: ArticleMetadata,
 ): Promise<SeriesNeighbors | null> {
-  const { series, seriesOrder } = article;
-  if (!series || seriesOrder === null) return null;
+  const { series } = article;
+  if (!series) return null;
 
   await connection();
   const where = combine([
@@ -257,7 +250,7 @@ export async function getSeriesNeighbors(
   const articles = selectMetadata(
     getArticleDb(),
     where,
-    "ORDER BY a.series_order",
+    "ORDER BY a.created_at, a.slug",
   );
   const index = articles.findIndex((a) => a.slug === article.slug);
 
@@ -274,12 +267,11 @@ export async function createArticle(
   content: string,
 ): Promise<void> {
   transaction((db) => {
-    const seriesOrder = resolveSeriesOrder(db, article, null);
     db.prepare(
       `INSERT INTO articles (${ARTICLE_COLUMNS}, content)
-       VALUES ($slug, $title, $category, $series, $seriesOrder,
-         $createdAt, $published, $content)`,
-    ).run(toParams({ ...article, seriesOrder }, content));
+       VALUES ($slug, $title, $category, $series, $createdAt, $published,
+         $content)`,
+    ).run(toParams(article, content));
     insertTags(db, article.slug, article.tags);
   });
 }
@@ -298,21 +290,17 @@ export async function updateArticle(
       throw new Error(`Article not found: ${article.slug}`);
     }
 
-    const resolved = {
-      ...article,
-      seriesOrder: resolveSeriesOrder(db, article, existing),
-    };
     const updated =
-      !existing.published && resolved.published
-        ? publishedNow(resolved)
-        : resolved;
+      !existing.published && article.published
+        ? publishedNow(article)
+        : article;
 
     // Tags go first and come back last, so the slug can change under them.
     db.prepare("DELETE FROM article_tags WHERE slug = ?").run(existing.slug);
     db.prepare(
       `UPDATE articles SET slug = $slug, title = $title, category = $category,
-         series = $series, series_order = $seriesOrder,
-         created_at = $createdAt, published = $published, content = $content
+         series = $series, created_at = $createdAt, published = $published,
+         content = $content
        WHERE slug = $oldSlug`,
     ).run({ ...toParams(updated, content), oldSlug: existing.slug });
     insertTags(db, updated.slug, updated.tags);
@@ -379,14 +367,13 @@ function likePattern(term: string): string {
   return `%${term.replace(/[\\%_]/g, "\\$&")}%`;
 }
 
-/** Missing values go last in either order; the slug breaks ties. */
+/** Undated articles go last in either order; the slug breaks ties. */
 function orderClause(params: ArticleSearchParams): Condition {
-  const { field, order } = getSortConfig(params);
+  const order = getSortOrder(params);
   if (order === "relevance") return relevanceClause(params);
-  const column = SORT_COLUMNS[field] ?? "a.created_at";
   const direction = order === "asc" ? "ASC" : "DESC";
   return {
-    sql: `ORDER BY COALESCE(${column}, '') = '', ${column} ${direction}, a.slug ${direction}`,
+    sql: `ORDER BY a.created_at = '', a.created_at ${direction}, a.slug ${direction}`,
     params: [],
   };
 }
@@ -442,29 +429,6 @@ function withExcerpts(
   });
 }
 
-/**
- * A new order whenever the article is new to its series (created directly in
- * one, freshly assigned to one via edit, or moved between series) or its order
- * is missing — the old order no longer applies.
- */
-function resolveSeriesOrder(
-  db: DatabaseSync,
-  article: ArticleMetadata,
-  existing: ArticleMetadata | null,
-): number | null {
-  if (!article.series) return null;
-  if (existing?.series === article.series && article.seriesOrder != null) {
-    return article.seriesOrder;
-  }
-  const { next } = db
-    .prepare(
-      `SELECT COALESCE(MAX(series_order), -1) + 1 AS next FROM articles
-       WHERE series = ? AND slug != ?`,
-    )
-    .get(article.series, article.slug) as { next: number };
-  return next;
-}
-
 /** Draft to published: re-slugged and re-dated to the moment of publishing. */
 function publishedNow(article: ArticleMetadata): ArticleMetadata {
   const now = new Date();
@@ -489,7 +453,6 @@ function toMetadata(row: ArticleRow): ArticleMetadata {
     title: row.title,
     category: row.category,
     series: row.series,
-    seriesOrder: row.series_order,
     tags: JSON.parse(row.tags) as string[],
     createdAt: row.created_at,
     published: row.published !== 0,
@@ -506,7 +469,6 @@ function toParams(article: ArticleMetadata, content: string) {
     title: article.title,
     category: article.category,
     series: article.series,
-    seriesOrder: article.seriesOrder,
     createdAt: article.createdAt,
     published: article.published ? 1 : 0,
     content,
