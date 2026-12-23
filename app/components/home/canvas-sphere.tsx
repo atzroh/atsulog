@@ -58,10 +58,9 @@ export function CanvasSphere() {
       ry += ROTATION_SPEEDS.Y;
       rz += ROTATION_SPEEDS.Z;
 
-      const isMobile = window.innerWidth < 640;
-      const baseRadiusPx = remToPx(10);
-      const radiusPx = isMobile ? remToPx(6) : baseRadiusPx;
-      const scale = radiusPx / baseRadiusPx;
+      // Follows the title's font size, so the two keep their ratio.
+      const radiusPx = parseFloat(getComputedStyle(canvas).fontSize) * (8 / 3);
+      const scale = radiusPx / remToPx(10);
       const projected = projectVertices(
         vertices,
         { x: rx, y: ry, z: rz },
