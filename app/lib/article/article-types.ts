@@ -15,11 +15,8 @@ export type ArticleDetail = {
   content: string;
 };
 
-/**
- * Which articles a query covers. "public" is what visitors see: published,
- * without the about page.
- */
-export type ArticleScope = "public" | "published" | "drafts" | "all";
+/** Which articles a query covers. "listed" is "published" without the about page. */
+export type ArticleScope = "listed" | "published" | "drafts";
 
 export type SortBy = "created" | "modified";
 

@@ -3,7 +3,7 @@ import { searchArticles } from "@/app/lib/article/article-repository";
 import { siteConfig } from "@/app/lib/site-config";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // "published" keeps the about page, which "public" leaves out.
+  // "published" keeps the about page, which "listed" leaves out.
   const { items } = await searchArticles({}, "published");
 
   return [

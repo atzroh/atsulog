@@ -24,7 +24,7 @@ export default async function ArticlesPage({
 
   const page = await searchArticles(
     resolvedSearchParams,
-    "public",
+    "listed",
     siteConfig.articlesPerPage,
   );
 

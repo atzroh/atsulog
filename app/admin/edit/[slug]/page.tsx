@@ -31,7 +31,7 @@ export default async function EditArticlePage({
     notFound();
   }
 
-  const taxonomies = await getTaxonomies("all");
+  const taxonomies = await getTaxonomies();
 
   async function handleSave(formData: FormData) {
     "use server";

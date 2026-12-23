@@ -23,9 +23,9 @@ export const metadata: Metadata = buildPageMetadata({
 export default async function Home() {
   const [latestPage, categories, tags] = await Promise.all([
     // The default order is newest first.
-    searchArticles({}, "public", 1),
-    getCategoryCounts("public"),
-    getTagCounts("public"),
+    searchArticles({}, "listed", 1),
+    getCategoryCounts(),
+    getTagCounts(),
   ]);
   const latest = latestPage.items[0];
 

@@ -72,7 +72,8 @@ const SORT_COLUMNS: Partial<Record<keyof ArticleMetadata, string>> = {
 export async function getArticles(): Promise<ArticleMetadata[]> {
   // Request time only: a build that opened the database would create it.
   await connection();
-  return selectMetadata(getArticleDb(), scopeCondition("all"));
+  const rows = getArticleDb().prepare(SELECT_METADATA).all() as ArticleRow[];
+  return rows.map(toMetadata);
 }
 
 export async function getArticleBySlug(
@@ -117,12 +118,12 @@ export async function searchArticles(
   return { items, currentPage, totalPages, totalCount: total };
 }
 
-/** The newest public articles with their content, for the feed. */
+/** The newest listed articles with their content, for the feed. */
 export async function getLatestArticleDetails(
   limit: number,
 ): Promise<ArticleDetail[]> {
   await connection();
-  const where = scopeCondition("public");
+  const where = scopeCondition("listed");
   const rows = getArticleDb()
     .prepare(
       `${SELECT_DETAIL} WHERE ${where.sql}
@@ -144,39 +145,30 @@ export async function getArticleContents(): Promise<
   return rows.map(({ slug, title, content }) => ({ slug, title, content }));
 }
 
-/** Tags, categories and series in `scope`. */
-export async function getTaxonomies(scope: ArticleScope): Promise<Taxonomies> {
+/** Every tag, category and series, drafts included; for the editor's suggestions. */
+export async function getTaxonomies(): Promise<Taxonomies> {
   await connection();
   const db = getArticleDb();
-  const where = scopeCondition(scope);
 
   const column = (sql: string) =>
-    (db.prepare(sql).all(...where.params) as { value: string }[]).map(
-      (row) => row.value,
-    );
+    (db.prepare(sql).all() as { value: string }[]).map((row) => row.value);
 
   return {
-    tags: column(
-      `SELECT DISTINCT t.tag AS value FROM article_tags t
-       JOIN articles a ON a.slug = t.slug WHERE ${where.sql} ORDER BY 1`,
-    ),
+    tags: column("SELECT DISTINCT tag AS value FROM article_tags ORDER BY 1"),
     categories: column(
-      `SELECT DISTINCT a.category AS value FROM articles a
-       WHERE ${where.sql} ORDER BY 1`,
+      "SELECT DISTINCT category AS value FROM articles ORDER BY 1",
     ),
     series: column(
-      `SELECT DISTINCT a.series AS value FROM articles a
-       WHERE ${where.sql} AND COALESCE(a.series, '') != '' ORDER BY 1`,
+      `SELECT DISTINCT series AS value FROM articles
+       WHERE COALESCE(series, '') != '' ORDER BY 1`,
     ),
   };
 }
 
-/** Categories in `scope` with their article counts, most articles first. */
-export async function getCategoryCounts(
-  scope: ArticleScope,
-): Promise<CategoryCount[]> {
+/** Categories of the listed articles with their counts, most articles first. */
+export async function getCategoryCounts(): Promise<CategoryCount[]> {
   await connection();
-  const where = scopeCondition(scope);
+  const where = scopeCondition("listed");
   const rows = getArticleDb()
     .prepare(
       `SELECT a.category, COUNT(*) AS count FROM articles a
@@ -187,10 +179,10 @@ export async function getCategoryCounts(
   return rows.map(({ category, count }) => ({ category, count }));
 }
 
-/** Tags in `scope` with their article counts, in name order. */
-export async function getTagCounts(scope: ArticleScope): Promise<TagCount[]> {
+/** Tags of the listed articles with their counts, in name order. */
+export async function getTagCounts(): Promise<TagCount[]> {
   await connection();
-  const where = scopeCondition(scope);
+  const where = scopeCondition("listed");
   const rows = getArticleDb()
     .prepare(
       `SELECT t.tag, COUNT(*) AS count FROM article_tags t
@@ -284,7 +276,7 @@ export async function updateArticle(
 
 function scopeCondition(scope: ArticleScope): Condition {
   switch (scope) {
-    case "public":
+    case "listed":
       return {
         sql: "a.published = 1 AND a.slug != ?",
         params: [siteConfig.aboutSlug],
@@ -293,8 +285,6 @@ function scopeCondition(scope: ArticleScope): Condition {
       return { sql: "a.published = 1", params: [] };
     case "drafts":
       return { sql: "a.published = 0", params: [] };
-    case "all":
-      return { sql: "1 = 1", params: [] };
   }
 }
 

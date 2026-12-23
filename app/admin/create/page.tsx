@@ -29,7 +29,7 @@ const INITIAL_METADATA: ArticleMetadata = {
 
 export default async function NewArticlePage() {
   const articles = await getArticles();
-  const taxonomies = await getTaxonomies("all");
+  const taxonomies = await getTaxonomies();
 
   async function handleCreate(formData: FormData) {
     "use server";
