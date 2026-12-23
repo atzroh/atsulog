@@ -42,7 +42,8 @@ function renderEntry({ metadata, content }: ArticleDetail): string {
     `    <title>${escapeXml(metadata.title)}</title>`,
     `    <link rel="alternate" type="text/html" href="${escapeXml(url)}"/>`,
     `    <published>${toRfc3339(metadata.createdAt)}</published>`,
-    `    <updated>${toRfc3339(metadata.modifiedAt)}</updated>`,
+    // Atom requires it; edits are not dated.
+    `    <updated>${toRfc3339(metadata.createdAt)}</updated>`,
     ...terms.map((term) => `    <category term="${escapeXml(term)}"/>`),
     `    <content type="html">${escapeXml(renderFeedMarkdown(content, url))}</content>`,
     "  </entry>",
@@ -51,10 +52,9 @@ function renderEntry({ metadata, content }: ArticleDetail): string {
 
 /** The Atom feed document for these articles, in the order given. */
 export function buildAtomFeed(entries: ArticleDetail[]): string {
-  // The feed changes whenever its newest-modified entry does.
   const updated = entries.length
     ? toRfc3339(
-        Math.max(...entries.map((e) => Date.parse(e.metadata.modifiedAt))),
+        Math.max(...entries.map((e) => Date.parse(e.metadata.createdAt))),
       )
     : toRfc3339(Date.now());
 

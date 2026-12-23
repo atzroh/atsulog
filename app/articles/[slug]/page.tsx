@@ -68,7 +68,9 @@ export default async function ArticlePage({
           {article.title}
         </h1>
 
-        <ArticleMeta article={article} className="mb-4" />
+        {article.createdAt && (
+          <ArticleMeta article={article} className="mb-4" />
+        )}
 
         <ArticleTaxonomies article={article} />
       </header>

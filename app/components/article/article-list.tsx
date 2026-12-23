@@ -1,14 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { ArticleMetadata, SortBy } from "@/app/lib/article/article-types";
+import type { ArticleMetadata } from "@/app/lib/article/article-types";
 import { ArticleTaxonomies } from "@/app/components/article/article-taxonomies";
 import { formatDay } from "@/app/lib/date-format";
 
 type ArticleListProps = {
   articles: ArticleMetadata[];
   basePath: string;
-  /** Rows show the date the list is sorted on. */
-  sortBy?: SortBy;
   /** Shown in place of the list when there are no articles. */
   empty?: ReactNode;
 };
@@ -17,7 +15,6 @@ type ArticleListProps = {
 export function ArticleList({
   articles,
   basePath,
-  sortBy = "created",
   empty = <p className="py-10 text-gray-700">No articles found</p>,
 }: ArticleListProps) {
   if (articles.length === 0) return empty;
@@ -29,7 +26,6 @@ export function ArticleList({
           key={article.slug}
           article={article}
           basePath={basePath}
-          sortBy={sortBy}
         />
       ))}
     </ol>
@@ -39,14 +35,10 @@ export function ArticleList({
 function ArticleListItem({
   article,
   basePath,
-  sortBy,
 }: {
   article: ArticleMetadata;
   basePath: string;
-  sortBy: SortBy;
 }) {
-  const date = sortBy === "modified" ? article.modifiedAt : article.createdAt;
-
   return (
     <li className="flex flex-col gap-2 py-5 first:pt-0 last:pb-0">
       <Link
@@ -56,10 +48,14 @@ function ArticleListItem({
         <h2 className="text-base font-medium leading-snug group-hover:text-sky-600 transition-colors">
           {article.title}
         </h2>
-        <time dateTime={date} className="text-sm text-muted tabular-nums">
-          {sortBy === "modified" && "Updated "}
-          {formatDay(date)}
-        </time>
+        {article.createdAt && (
+          <time
+            dateTime={article.createdAt}
+            className="text-sm text-muted tabular-nums"
+          >
+            {formatDay(article.createdAt)}
+          </time>
+        )}
       </Link>
 
       {/* Kept outside the main link so each taxonomy link works on its own */}

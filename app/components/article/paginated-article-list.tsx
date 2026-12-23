@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import { ArticleList } from "@/app/components/article/article-list";
-import { ArticleSortControls } from "@/app/components/article/article-sort-controls";
+import { ArticleSortToggle } from "@/app/components/article/article-sort-toggle";
 import { PaginationNav } from "@/app/components/article/pagination-nav";
 import type {
   ArticlePage,
@@ -11,7 +11,6 @@ import type {
 import {
   buildArticleSearchUrl,
   getParam,
-  getSortConfig,
 } from "@/app/lib/article/article-utils";
 import { PageHeading } from "@/app/components/ui/page-heading";
 import { MUTED_LINK } from "@/app/components/ui/arrow-link";
@@ -24,7 +23,7 @@ type PaginatedArticleListProps = {
   search?: ReactNode;
 };
 
-/** Renders the article list with its heading, count, sort menu and pagination. */
+/** Renders the article list with its heading, count, sort toggle and pagination. */
 export function PaginatedArticleList({
   page,
   searchParams,
@@ -32,7 +31,6 @@ export function PaginatedArticleList({
   search,
 }: PaginatedArticleListProps) {
   const { items, currentPage, totalPages, totalCount } = page;
-  const { sortBy } = getSortConfig(searchParams);
 
   return (
     <section>
@@ -45,16 +43,12 @@ export function PaginatedArticleList({
             <p className="text-sm text-muted tabular-nums">
               {totalCount} {totalCount === 1 ? "article" : "articles"}
             </p>
-            <ArticleSortControls
-              searchParams={searchParams}
-              basePath={basePath}
-            />
+            <ArticleSortToggle searchParams={searchParams} basePath={basePath} />
           </div>
 
           <ArticleList
             articles={items}
             basePath={basePath}
-            sortBy={sortBy}
             empty={
               <NoArticles searchParams={searchParams} basePath={basePath} />
             }

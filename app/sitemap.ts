@@ -12,7 +12,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteConfig.url}/privacy` },
     ...items.map((article) => ({
       url: `${siteConfig.url}/articles/${article.slug}`,
-      lastModified: article.modifiedAt,
     })),
   ];
 }

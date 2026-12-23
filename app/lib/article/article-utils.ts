@@ -1,7 +1,6 @@
 import type {
   ArticleMetadata,
   ArticleSearchParams,
-  SortBy,
   SortOrder,
 } from "@/app/lib/article/article-types";
 import { formatDateTimeCompact } from "@/app/lib/date-format";
@@ -44,7 +43,6 @@ export function buildNewArticle(
   now: Date,
 ): ArticleMetadata {
   const timestamp = formatDateTimeCompact(now);
-  const createdAt = now.toISOString();
 
   return {
     slug: form.isPublished ? timestamp : `draft-${timestamp}`,
@@ -53,21 +51,15 @@ export function buildNewArticle(
     series: form.series,
     seriesOrder: null,
     tags: form.tags,
-    createdAt,
-    modifiedAt: createdAt,
+    createdAt: now.toISOString(),
     published: form.isPublished,
   };
 }
 
-/**
- * `existing` with the form applied; a published article never reverts to a draft.
- * modifiedAt moves only when the content changed.
- */
+/** `existing` with the form applied; a published article never reverts to a draft. */
 export function applyArticleEdit(
   existing: ArticleMetadata,
   form: Omit<ArticleForm, "content">,
-  now: Date,
-  contentChanged: boolean,
 ): ArticleMetadata {
   return {
     ...existing,
@@ -75,36 +67,22 @@ export function applyArticleEdit(
     category: form.category,
     series: form.series,
     tags: form.tags,
-    modifiedAt: contentChanged ? now.toISOString() : existing.modifiedAt,
     published: existing.published || form.isPublished,
   };
 }
 
-/** Defaults to createdAt descending, or seriesOrder ascending within a series. */
+/** createdAt, newest first by default; a series goes by seriesOrder, oldest first. */
 export function getSortConfig(params: ArticleSearchParams): {
   field: keyof ArticleMetadata;
   order: SortOrder;
-  sortBy: SortBy;
 } {
-  const sortByParam = getParam(params.sortBy) as SortBy;
   const orderParam = getParam(params.order) as SortOrder;
   const hasSeries = !!getParam(params.series);
 
-  const sortBy: SortBy = sortByParam === "modified" ? "modified" : "created";
-  const field: keyof ArticleMetadata =
-    sortBy === "modified"
-      ? "modifiedAt"
-      : hasSeries && !sortByParam
-        ? "seriesOrder"
-        : "createdAt";
-
-  // Modified is always descending; a series reads oldest first.
-  const order =
-    field === "modifiedAt"
-      ? "desc"
-      : orderParam || (hasSeries ? "asc" : "desc");
-
-  return { field, order, sortBy };
+  return {
+    field: hasSeries ? "seriesOrder" : "createdAt",
+    order: orderParam || (hasSeries ? "asc" : "desc"),
+  };
 }
 
 /** The page `pageParam` asks for, clamped to the pages there are (at least one). */

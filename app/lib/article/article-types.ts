@@ -1,8 +1,8 @@
 export type ArticleMetadata = {
   slug: string;
   title: string;
+  /** Empty for the about page. */
   createdAt: string;
-  modifiedAt: string;
   tags: string[];
   series: string | null;
   seriesOrder: number | null;
@@ -18,8 +18,6 @@ export type ArticleDetail = {
 /** Which articles a query covers. "listed" is "published" without the about page. */
 export type ArticleScope = "listed" | "published" | "drafts";
 
-export type SortBy = "created" | "modified";
-
 export type SortOrder = "asc" | "desc";
 
 /** Search params shared by the article list pages. */
@@ -29,7 +27,6 @@ export type ArticleSearchParams = {
   tag?: string | string[];
   series?: string | string[];
   category?: string | string[];
-  sortBy?: string | string[];
   order?: string | string[];
 };
 

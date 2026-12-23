@@ -16,7 +16,6 @@ CREATE TABLE IF NOT EXISTS articles (
   series_order INTEGER,
   content      TEXT NOT NULL,
   created_at   TEXT NOT NULL,
-  modified_at  TEXT NOT NULL,
   published    INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS article_tags (

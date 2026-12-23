@@ -35,7 +35,6 @@ type ArticleRow = {
   series_order: number | null;
   tags: string;
   created_at: string;
-  modified_at: string;
   published: number;
 };
 
@@ -47,12 +46,12 @@ type Condition = { sql: string; params: SQLInputValue[] };
 // --- Constants ---
 
 const ARTICLE_COLUMNS = `slug, title, category, series, series_order,
-  created_at, modified_at, published`;
+  created_at, published`;
 
 /** Tags come back as a JSON array, in name order. */
 const selectFrom = (extraColumns: string = "") =>
   `SELECT a.slug, a.title, a.category, a.series, a.series_order,
-    a.created_at, a.modified_at, a.published,
+    a.created_at, a.published,
     (SELECT json_group_array(tag ORDER BY tag) FROM article_tags t
       WHERE t.slug = a.slug) AS tags${extraColumns}
   FROM articles a`;
@@ -62,7 +61,6 @@ const SELECT_DETAIL = selectFrom(", a.content");
 
 const SORT_COLUMNS: Partial<Record<keyof ArticleMetadata, string>> = {
   createdAt: "a.created_at",
-  modifiedAt: "a.modified_at",
   seriesOrder: "a.series_order",
 };
 
@@ -230,7 +228,7 @@ export async function createArticle(
     db.prepare(
       `INSERT INTO articles (${ARTICLE_COLUMNS}, content)
        VALUES ($slug, $title, $category, $series, $seriesOrder,
-         $createdAt, $modifiedAt, $published, $content)`,
+         $createdAt, $published, $content)`,
     ).run(toParams({ ...article, seriesOrder }, content));
     insertTags(db, article.slug, article.tags);
   });
@@ -264,8 +262,7 @@ export async function updateArticle(
     db.prepare(
       `UPDATE articles SET slug = $slug, title = $title, category = $category,
          series = $series, series_order = $seriesOrder,
-         created_at = $createdAt, modified_at = $modifiedAt,
-         published = $published, content = $content
+         created_at = $createdAt, published = $published, content = $content
        WHERE slug = $oldSlug`,
     ).run({ ...toParams(updated, content), oldSlug: existing.slug });
     insertTags(db, updated.slug, updated.tags);
@@ -335,7 +332,7 @@ function orderClause(params: ArticleSearchParams): string {
   const { field, order } = getSortConfig(params);
   const column = SORT_COLUMNS[field] ?? "a.created_at";
   const direction = order === "asc" ? "ASC" : "DESC";
-  return `ORDER BY ${column} IS NULL, ${column} ${direction}, a.slug ${direction}`;
+  return `ORDER BY COALESCE(${column}, '') = '', ${column} ${direction}, a.slug ${direction}`;
 }
 
 function combine(conditions: Condition[]): Condition {
@@ -384,12 +381,10 @@ function resolveSeriesOrder(
 /** Draft to published: re-slugged and re-dated to the moment of publishing. */
 function publishedNow(article: ArticleMetadata): ArticleMetadata {
   const now = new Date();
-  const createdAt = now.toISOString();
   return {
     ...article,
     slug: formatDateTimeCompact(now),
-    createdAt,
-    modifiedAt: createdAt,
+    createdAt: now.toISOString(),
   };
 }
 
@@ -410,7 +405,6 @@ function toMetadata(row: ArticleRow): ArticleMetadata {
     seriesOrder: row.series_order,
     tags: JSON.parse(row.tags) as string[],
     createdAt: row.created_at,
-    modifiedAt: row.modified_at,
     published: row.published !== 0,
   };
 }
@@ -427,7 +421,6 @@ function toParams(article: ArticleMetadata, content: string) {
     series: article.series,
     seriesOrder: article.seriesOrder,
     createdAt: article.createdAt,
-    modifiedAt: article.modifiedAt,
     published: article.published ? 1 : 0,
     content,
   };
