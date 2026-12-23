@@ -33,7 +33,7 @@ export function ArticleSearchForm({
   );
 }
 
-/** Submitted with Enter; the X clears the keyword but keeps the filters. */
+/** Submitted with Enter, keeping the filters and order; the X clears only the keyword. */
 function KeywordForm({
   searchParams,
   action,
@@ -61,6 +61,12 @@ function KeywordForm({
       action={action}
       className="flex items-center gap-2.5 h-12 pl-4.5 pr-1.5 bg-white border border-gray-200 rounded-full transition-[color,background-color,border-color,box-shadow] hover:border-gray-300 focus-within:border-sky-300 focus-within:ring-4 focus-within:ring-sky-500/10"
     >
+      {(["tag", "category", "series", "order"] as const).map((key) => {
+        const param = getParam(searchParams[key]);
+        return (
+          param && <input key={key} type="hidden" name={key} value={param} />
+        );
+      })}
       <Search className="size-4.5 shrink-0 text-muted" aria-hidden="true" />
       <label htmlFor="keyword" className="sr-only">
         Keyword

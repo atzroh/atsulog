@@ -18,7 +18,8 @@ export type ArticleDetail = {
 /** Which articles a query covers. "listed" is "published" without the about page. */
 export type ArticleScope = "listed" | "published" | "drafts";
 
-export type SortOrder = "asc" | "desc";
+/** "relevance" is for keyword searches only. */
+export type SortOrder = "asc" | "desc" | "relevance";
 
 /** Search params shared by the article list pages. */
 export type ArticleSearchParams = {

@@ -71,17 +71,35 @@ export function applyArticleEdit(
   };
 }
 
-/** createdAt, newest first by default; a series goes by seriesOrder, oldest first. */
+/** Whitespace-separated search terms, with full-width letters and digits and half-width kana unified. */
+export function getSearchTerms(params: ArticleSearchParams): string[] {
+  return getParam(params.keyword)
+    .replace(/[０-９Ａ-Ｚａ-ｚｦ-ﾟ]+/g, (s) => s.normalize("NFKC"))
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+/**
+ * createdAt, newest first by default; a series goes by seriesOrder, oldest
+ * first. A keyword search goes by relevance until an order is chosen.
+ */
 export function getSortConfig(params: ArticleSearchParams): {
   field: keyof ArticleMetadata;
   order: SortOrder;
 } {
-  const orderParam = getParam(params.order) as SortOrder;
+  const orderParam = getParam(params.order);
   const hasSeries = !!getParam(params.series);
+
+  const defaultOrder = getSearchTerms(params).length
+    ? "relevance"
+    : hasSeries
+      ? "asc"
+      : "desc";
 
   return {
     field: hasSeries ? "seriesOrder" : "createdAt",
-    order: orderParam || (hasSeries ? "asc" : "desc"),
+    order:
+      orderParam === "asc" || orderParam === "desc" ? orderParam : defaultOrder,
   };
 }
 

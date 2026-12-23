@@ -17,6 +17,7 @@ import type {
 } from "@/app/lib/article/article-types";
 import {
   getParam,
+  getSearchTerms,
   getSortConfig,
   resolvePage,
   splitTags,
@@ -99,7 +100,7 @@ export async function searchArticles(
   const orderBy = orderClause(params);
 
   if (perPage === undefined) {
-    const items = selectMetadata(db, where, orderBy);
+    const items = selectMetadata(db, where, orderBy.sql, orderBy.params);
     return { items, currentPage: 1, totalPages: 1, totalCount: items.length };
   }
 
@@ -111,7 +112,8 @@ export async function searchArticles(
   const items = selectMetadata(
     db,
     where,
-    `${orderBy} LIMIT ${perPage} OFFSET ${(currentPage - 1) * perPage}`,
+    `${orderBy.sql} LIMIT ${perPage} OFFSET ${(currentPage - 1) * perPage}`,
+    orderBy.params,
   );
   return { items, currentPage, totalPages, totalCount: total };
 }
@@ -288,14 +290,12 @@ function scopeCondition(scope: ArticleScope): Condition {
 /** LIKE and NOCASE ignore case for ASCII letters only. */
 function searchConditions(params: ArticleSearchParams): Condition[] {
   const conditions: Condition[] = [];
-  const keyword = getParam(params.keyword);
   const tag = getParam(params.tag);
   const series = getParam(params.series);
   const category = getParam(params.category);
 
-  // Whitespace-separated; every term must appear somewhere, content included.
-  for (const term of keyword.split(/\s+/).filter(Boolean)) {
-    const pattern = `%${term.replace(/[\\%_]/g, "\\$&")}%`;
+  // Every term must appear somewhere, content included.
+  for (const pattern of getSearchTerms(params).map(likePattern)) {
     conditions.push({
       sql: `(a.title LIKE ? ESCAPE '\\' OR a.slug LIKE ? ESCAPE '\\'
         OR a.category LIKE ? ESCAPE '\\' OR a.series LIKE ? ESCAPE '\\'
@@ -327,12 +327,34 @@ function searchConditions(params: ArticleSearchParams): Condition[] {
   return conditions;
 }
 
+function likePattern(term: string): string {
+  return `%${term.replace(/[\\%_]/g, "\\$&")}%`;
+}
+
 /** Missing values go last in either order; the slug breaks ties. */
-function orderClause(params: ArticleSearchParams): string {
+function orderClause(params: ArticleSearchParams): Condition {
   const { field, order } = getSortConfig(params);
+  if (order === "relevance") return relevanceClause(params);
   const column = SORT_COLUMNS[field] ?? "a.created_at";
   const direction = order === "asc" ? "ASC" : "DESC";
-  return `ORDER BY COALESCE(${column}, '') = '', ${column} ${direction}, a.slug ${direction}`;
+  return {
+    sql: `ORDER BY COALESCE(${column}, '') = '', ${column} ${direction}, a.slug ${direction}`,
+    params: [],
+  };
+}
+
+/** Terms in the title count most, then tags, category and series; newest first among equals. */
+function relevanceClause(params: ArticleSearchParams): Condition {
+  const patterns = getSearchTerms(params).map(likePattern);
+  const score = `(a.title LIKE ? ESCAPE '\\') * 2
+    + (a.category LIKE ? ESCAPE '\\' OR COALESCE(a.series, '') LIKE ? ESCAPE '\\'
+      OR EXISTS (SELECT 1 FROM article_tags t
+        WHERE t.slug = a.slug AND t.tag LIKE ? ESCAPE '\\'))`;
+  return {
+    sql: `ORDER BY ${patterns.map(() => score).join(" + ")} DESC,
+      a.created_at DESC, a.slug DESC`,
+    params: patterns.flatMap((pattern) => Array(4).fill(pattern)),
+  };
 }
 
 function combine(conditions: Condition[]): Condition {
@@ -348,10 +370,11 @@ function selectMetadata(
   db: DatabaseSync,
   where: Condition,
   suffix: string = "",
+  suffixParams: SQLInputValue[] = [],
 ): ArticleMetadata[] {
   const rows = db
     .prepare(`${SELECT_METADATA} WHERE ${where.sql} ${suffix}`)
-    .all(...where.params) as ArticleRow[];
+    .all(...where.params, ...suffixParams) as ArticleRow[];
   return rows.map(toMetadata);
 }
 
