@@ -1,6 +1,6 @@
 import { Home, Search, User, UserCog } from "lucide-react";
 import type { Metadata } from "next";
-import { Noto_Sans_JP } from "next/font/google";
+import { Noto_Sans, Noto_Sans_JP } from "next/font/google";
 import Link from "next/link";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { siteConfig } from "@/app/lib/site-config";
@@ -12,7 +12,14 @@ import { NavLink } from "@/app/components/ui/nav-link";
 import { getGitHubProfile } from "@/app/lib/github/github-profile";
 import "./globals.css";
 
-// Variable font, so every weight from 100 to 900 is available.
+// Variable fonts, so every weight from 100 to 900 is available.
+// Noto Sans draws the Latin text, Noto Sans JP the Japanese.
+const notoSans = Noto_Sans({
+  subsets: ["latin"],
+  variable: "--font-noto-sans",
+  display: "swap",
+});
+
 const notoSansJp = Noto_Sans_JP({
   subsets: ["latin"],
   variable: "--font-noto-sans-jp",
@@ -40,7 +47,10 @@ export default async function RootLayout({
   const gaId = process.env.NEXT_PUBLIC_GA_ID;
 
   return (
-    <html lang={siteConfig.htmlLang} className={notoSansJp.variable}>
+    <html
+      lang={siteConfig.htmlLang}
+      className={`${notoSans.variable} ${notoSansJp.variable}`}
+    >
       <body className="min-h-screen flex flex-col">
         <header className="sticky top-0 z-50 w-full bg-white/80 backdrop-blur-md">
           {/* The rule spans the text column, not the window. */}
