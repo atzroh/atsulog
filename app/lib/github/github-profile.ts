@@ -5,7 +5,6 @@ import { siteConfig } from "@/app/lib/site-config";
 export type GitHubProfile = {
   login: string;
   name: string | null;
-  bio: string | null;
   location: string | null;
   avatarUrl: string;
 };
@@ -14,7 +13,6 @@ export type GitHubProfile = {
 type UserResponse = {
   login: string;
   name: string | null;
-  bio: string | null;
   location: string | null;
   avatar_url: string;
 };
@@ -41,7 +39,6 @@ export async function getGitHubProfile(): Promise<GitHubProfile | null> {
     return {
       login: user.login,
       name: user.name,
-      bio: user.bio,
       location: user.location,
       avatarUrl: user.avatar_url,
     };

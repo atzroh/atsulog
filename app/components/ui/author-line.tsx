@@ -4,7 +4,7 @@ import type { GitHubProfile } from "@/app/lib/github/github-profile";
 
 /** "Written by" the author, from their GitHub profile; fields left blank on GitHub are skipped. */
 export function AuthorLine({ profile }: { profile: GitHubProfile }) {
-  const { login, name, bio, location, avatarUrl } = profile;
+  const { login, name, location, avatarUrl } = profile;
 
   return (
     <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
@@ -19,7 +19,6 @@ export function AuthorLine({ profile }: { profile: GitHubProfile }) {
         />
         <span className="font-medium text-foreground">{name ?? login}</span>
       </span>
-      {bio && <span className="whitespace-pre-line">{bio}</span>}
       {location && (
         <span className="inline-flex items-center gap-1">
           <MapPin className="size-3.5" aria-hidden="true" />
