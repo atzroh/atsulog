@@ -43,7 +43,10 @@ export function PaginatedArticleList({
             <p className="text-sm text-muted tabular-nums">
               {totalCount} {totalCount === 1 ? "article" : "articles"}
             </p>
-            <ArticleSortToggle searchParams={searchParams} basePath={basePath} />
+            <ArticleSortToggle
+              searchParams={searchParams}
+              basePath={basePath}
+            />
           </div>
 
           <ArticleList
