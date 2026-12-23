@@ -1,4 +1,4 @@
-import { Home, Search, User, UserCog } from "lucide-react";
+import { Home, Search, Settings, User } from "lucide-react";
 import type { Metadata } from "next";
 import { Noto_Sans, Noto_Sans_JP } from "next/font/google";
 import Link from "next/link";
@@ -55,49 +55,28 @@ export default async function RootLayout({
         <header className="sticky top-0 z-50 w-full bg-white/80 backdrop-blur-md">
           {/* The rule spans the text column, not the window. */}
           <div className="max-w-3xl mx-auto px-6">
-            {/* A phone shows the links as icons and drops the dots. */}
-            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-gray-200 pt-6 pb-4 text-[13px] uppercase tracking-[0.18em]">
+            <div className="flex items-center gap-2 border-b border-gray-200 py-3 uppercase">
               <Link
                 href="/"
-                className="font-medium text-foreground hover:text-sky-600 transition-colors"
+                className="text-[15px] tracking-wider text-foreground sm:mr-1"
               >
                 {siteConfig.title}
               </Link>
               {authenticated && (
-                <>
-                  <span aria-hidden="true" className="text-gray-300">
-                    /
-                  </span>
-                  <NavLink href="/admin" icon={<UserCog />}>
-                    Admin
-                  </NavLink>
-                </>
+                <NavLink href="/admin" icon={<Settings />}>
+                  Admin
+                </NavLink>
               )}
-              <nav
-                aria-label="Main"
-                className="ml-auto flex items-center gap-5 sm:gap-3.5"
-              >
+              <nav aria-label="Main" className="ml-auto flex gap-0.5">
                 <NavLink href="/" icon={<Home />}>
                   Home
                 </NavLink>
-                <span
-                  aria-hidden="true"
-                  className="hidden text-gray-300 sm:inline"
-                >
-                  ·
-                </span>
                 <NavLink
                   href={`/articles/${siteConfig.aboutSlug}`}
                   icon={<User />}
                 >
                   About
                 </NavLink>
-                <span
-                  aria-hidden="true"
-                  className="hidden text-gray-300 sm:inline"
-                >
-                  ·
-                </span>
                 <NavLink href="/articles" icon={<Search />}>
                   Search
                 </NavLink>

@@ -15,9 +15,9 @@ function sectionOf(path: string): string | null {
 }
 
 /**
- * A header link, grey until hovered like ArrowLink; its own page is dark, its
- * label underlined. Phones show the icon alone, the label kept for screen
- * readers. The icon is an element: a component can't cross from the server.
+ * A header link, grey until hovered; its own page is dark on a grey pill.
+ * Phones show the icon alone, the label kept for screen readers. The icon is
+ * an element: a component can't cross from the server.
  */
 export function NavLink({
   href,
@@ -34,14 +34,10 @@ export function NavLink({
     <Link
       href={href}
       aria-current={current ? "page" : undefined}
-      className={`group flex items-center hover:text-sky-600 transition-colors [&>svg]:size-[18px] sm:[&>svg]:hidden ${current ? "text-foreground" : "text-muted"}`}
+      className={`flex items-center gap-2 rounded-full p-2.5 text-[13px] tracking-wider transition-colors sm:px-3.5 sm:py-1.5 [&>svg]:size-[18px] sm:[&>svg]:size-4 ${current ? "bg-gray-100 text-foreground" : "text-muted hover:text-foreground"}`}
     >
       {icon}
-      <span
-        className={`sr-only underline-offset-[7px] group-hover:underline sm:not-sr-only ${current ? "underline" : ""}`}
-      >
-        {children}
-      </span>
+      <span className="sr-only sm:not-sr-only">{children}</span>
     </Link>
   );
 }
