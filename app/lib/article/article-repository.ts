@@ -6,11 +6,14 @@ import { connection } from "next/server";
 
 import type {
   ArticleDetail,
+  ArticleFilters,
+  ArticleListing,
   ArticleMetadata,
   ArticlePage,
   ArticleScope,
   ArticleSearchParams,
   CategoryCount,
+  FilterKey,
   SeriesNeighbors,
   TagCount,
   Taxonomies,
@@ -23,6 +26,7 @@ import {
   splitTags,
 } from "@/app/lib/article/article-utils";
 import { formatDateTimeCompact } from "@/app/lib/date-format";
+import { buildExcerpt } from "@/app/lib/article/article-excerpt";
 import { getArticleDb, transaction } from "@/app/lib/db/db";
 import { siteConfig } from "@/app/lib/site-config";
 
@@ -100,7 +104,11 @@ export async function searchArticles(
   const orderBy = orderClause(params);
 
   if (perPage === undefined) {
-    const items = selectMetadata(db, where, orderBy.sql, orderBy.params);
+    const items = withExcerpts(
+      db,
+      selectMetadata(db, where, orderBy.sql, orderBy.params),
+      params,
+    );
     return { items, currentPage: 1, totalPages: 1, totalCount: items.length };
   }
 
@@ -109,13 +117,53 @@ export async function searchArticles(
     .get(...where.params) as { total: number };
   const { currentPage, totalPages } = resolvePage(params.page, total, perPage);
 
-  const items = selectMetadata(
+  const items = withExcerpts(
     db,
-    where,
-    `${orderBy.sql} LIMIT ${perPage} OFFSET ${(currentPage - 1) * perPage}`,
-    orderBy.params,
+    selectMetadata(
+      db,
+      where,
+      `${orderBy.sql} LIMIT ${perPage} OFFSET ${(currentPage - 1) * perPage}`,
+      orderBy.params,
+    ),
+    params,
   );
   return { items, currentPage, totalPages, totalCount: total };
+}
+
+/** What the articles matching `params` can be narrowed by further, most articles first. */
+export async function getArticleFilters(
+  params: ArticleSearchParams,
+  scope: ArticleScope,
+): Promise<ArticleFilters> {
+  await connection();
+  const db = getArticleDb();
+  const where = combine([scopeCondition(scope), ...searchConditions(params)]);
+  const selectedTags = splitTags(getParam(params.tag)).map((tag) =>
+    tag.toLowerCase(),
+  );
+
+  const options = (column: string, from: string) =>
+    (
+      db
+        .prepare(
+          `SELECT ${column} AS value, COUNT(*) AS count FROM ${from}
+           WHERE ${where.sql} AND COALESCE(${column}, '') != ''
+           GROUP BY ${column} ORDER BY count DESC, value`,
+        )
+        .all(...where.params) as ArticleFilters[FilterKey]
+    ).map(({ value, count }) => ({ value, count }));
+
+  return {
+    // An article has one series and one category, so a second would leave none.
+    series: getParam(params.series) ? [] : options("a.series", "articles a"),
+    category: getParam(params.category)
+      ? []
+      : options("a.category", "articles a"),
+    tag: options(
+      "at.tag",
+      "article_tags at JOIN articles a ON a.slug = at.slug",
+    ).filter(({ value }) => !selectedTags.includes(value.toLowerCase())),
+  };
 }
 
 /** The newest listed articles with their content, for the feed. */
@@ -376,6 +424,22 @@ function selectMetadata(
     .prepare(`${SELECT_METADATA} WHERE ${where.sql} ${suffix}`)
     .all(...where.params, ...suffixParams) as ArticleRow[];
   return rows.map(toMetadata);
+}
+
+/** Adds the text around the keyword to each article whose body has it. */
+function withExcerpts(
+  db: DatabaseSync,
+  articles: ArticleMetadata[],
+  params: ArticleSearchParams,
+): ArticleListing[] {
+  const terms = getSearchTerms(params);
+  if (terms.length === 0) return articles;
+
+  const select = db.prepare("SELECT content FROM articles WHERE slug = ?");
+  return articles.map((article) => {
+    const { content } = select.get(article.slug) as { content: string };
+    return { ...article, excerpt: buildExcerpt(content, terms) };
+  });
 }
 
 /**

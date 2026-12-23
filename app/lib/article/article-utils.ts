@@ -1,6 +1,7 @@
 import type {
   ArticleMetadata,
   ArticleSearchParams,
+  FilterKey,
   SortOrder,
 } from "@/app/lib/article/article-types";
 import { formatDateTimeCompact } from "@/app/lib/date-format";
@@ -146,13 +147,22 @@ export function suggestSeriesDefaults(
   return suggestion;
 }
 
-/** A list page filtered to one tag, category or series. */
+/**
+ * A list page filtered to one tag, category or series, on top of `searchParams`
+ * when given. Tags add up; the others hold one value.
+ */
 export function taxonomyHref(
   basePath: string,
-  key: "tag" | "category" | "series",
+  key: FilterKey,
   value: string,
+  searchParams: ArticleSearchParams = {},
 ): string {
-  return `${basePath}?${key}=${encodeURIComponent(value)}`;
+  const tags = splitTags(getParam(searchParams.tag));
+  return buildArticleSearchUrl(basePath, searchParams, {
+    [key]:
+      key === "tag" ? [...new Set([...tags, value])].join(",") : value,
+    page: null,
+  });
 }
 
 /** Existing params with `updates` applied; null or undefined removes a key. */

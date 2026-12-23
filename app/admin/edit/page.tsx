@@ -1,4 +1,7 @@
-import { searchArticles } from "@/app/lib/article/article-repository";
+import {
+  getArticleFilters,
+  searchArticles,
+} from "@/app/lib/article/article-repository";
 import { PaginatedArticleList } from "@/app/components/article/paginated-article-list";
 import { DraftArticleList } from "@/app/components/editor/draft-article-list";
 import { ArticleSearchForm } from "@/app/components/article/article-search-form";
@@ -22,10 +25,13 @@ export default async function EditListPage({
     siteConfig.articlesPerPage,
   );
 
+  const filters = await getArticleFilters(resolvedSearchParams, "published");
+
   return (
     <main className="space-y-12">
       <ArticleSearchForm
         searchParams={resolvedSearchParams}
+        filters={filters}
         action="/admin/edit"
       />
 

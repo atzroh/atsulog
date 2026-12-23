@@ -1,34 +1,56 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { ListFilter, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import Form from "next/form";
 import { ActiveFilters } from "@/app/components/article/active-filters";
-import type { ArticleSearchParams } from "@/app/lib/article/article-types";
+import { FilterPanel } from "@/app/components/article/filter-panel";
+import type {
+  ArticleFilters,
+  ArticleSearchParams,
+} from "@/app/lib/article/article-types";
 import {
   buildArticleSearchUrl,
   getParam,
+  splitTags,
 } from "@/app/lib/article/article-utils";
 
 type ArticleSearchFormProps = {
   searchParams: ArticleSearchParams;
+  /** What the current search can be narrowed by. */
+  filters: ArticleFilters;
   action?: string;
 };
 
 /** next/form turns the keyword into a query param and prefetches the result. */
 export function ArticleSearchForm({
   searchParams,
+  filters,
   action = "/articles",
 }: ArticleSearchFormProps) {
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const panelId = useId();
+
   return (
     <section className="space-y-4">
       <KeywordForm
         key={JSON.stringify(searchParams)}
         searchParams={searchParams}
         action={action}
+        filtersOpen={filtersOpen}
+        onToggleFilters={() => setFiltersOpen(!filtersOpen)}
+        panelId={panelId}
       />
       <ActiveFilters searchParams={searchParams} basePath={action} />
+      {filtersOpen && (
+        <FilterPanel
+          id={panelId}
+          filters={filters}
+          searchParams={searchParams}
+          basePath={action}
+        />
+      )}
     </section>
   );
 }
@@ -37,11 +59,24 @@ export function ArticleSearchForm({
 function KeywordForm({
   searchParams,
   action,
-}: Required<ArticleSearchFormProps>) {
+  filtersOpen,
+  onToggleFilters,
+  panelId,
+}: {
+  searchParams: ArticleSearchParams;
+  action: string;
+  filtersOpen: boolean;
+  onToggleFilters: () => void;
+  panelId: string;
+}) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const keyword = getParam(searchParams.keyword);
   const [value, setValue] = useState(keyword);
+  const filterCount =
+    splitTags(getParam(searchParams.tag)).length +
+    (getParam(searchParams.category) ? 1 : 0) +
+    (getParam(searchParams.series) ? 1 : 0);
 
   const clear = () => {
     setValue("");
@@ -93,6 +128,17 @@ function KeywordForm({
           <X className="size-4.5" aria-hidden="true" />
         </button>
       )}
+      <button
+        type="button"
+        onClick={onToggleFilters}
+        aria-expanded={filtersOpen}
+        aria-controls={panelId}
+        className={`flex h-9 shrink-0 items-center gap-2 rounded-full px-2.5 text-[13px] uppercase tracking-wider transition-colors cursor-pointer hover:text-foreground sm:px-3.5 [&>svg]:size-[18px] sm:[&>svg]:size-4 ${filtersOpen ? "bg-gray-100" : ""} ${filtersOpen || filterCount > 0 ? "text-foreground" : "text-muted"}`}
+      >
+        <ListFilter aria-hidden="true" />
+        <span className="sr-only sm:not-sr-only">Filter</span>
+        {filterCount > 0 && <span>{filterCount}</span>}
+      </button>
     </Form>
   );
 }

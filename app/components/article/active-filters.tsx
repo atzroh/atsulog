@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Tag } from "@/app/components/ui/tag";
 import type { ArticleSearchParams } from "@/app/lib/article/article-types";
 import {
@@ -22,8 +23,10 @@ export function ActiveFilters({ searchParams, basePath }: ActiveFiltersProps) {
   const without = (updates: Record<string, string | null>) =>
     buildArticleSearchUrl(basePath, searchParams, { ...updates, page: null });
 
+  const count = tags.length + (series ? 1 : 0) + (category ? 1 : 0);
+
   return (
-    <div className="flex flex-wrap gap-x-3 gap-y-1 px-4.5">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4.5">
       {series && (
         <Tag
           label={series}
@@ -50,6 +53,14 @@ export function ActiveFilters({ searchParams, basePath }: ActiveFiltersProps) {
           removable
         />
       ))}
+      {count > 1 && (
+        <Link
+          href={without({ series: null, category: null, tag: null })}
+          className="text-xs text-muted hover:text-foreground transition-colors"
+        >
+          Clear
+        </Link>
+      )}
     </div>
   );
 }

@@ -44,9 +44,21 @@ export type TaxonomyCandidates = {
 /** Sorted unique tags, categories and series. */
 export type Taxonomies = Required<TaxonomyCandidates>;
 
+/** An article in a list; a keyword found in the body brings the text around it. */
+export type ArticleListing = ArticleMetadata & { excerpt?: string };
+
+/** The search params that narrow a list to a series, category or tag. */
+export type FilterKey = "series" | "category" | "tag";
+
+/** Values a search can still be narrowed by, with the articles each would leave. */
+export type ArticleFilters = Record<
+  FilterKey,
+  { value: string; count: number }[]
+>;
+
 /** One page of search results. */
 export type ArticlePage = {
-  items: ArticleMetadata[];
+  items: ArticleListing[];
   currentPage: number;
   totalPages: number;
   /** Matches across every page. */

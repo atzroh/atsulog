@@ -52,6 +52,7 @@ export function PaginatedArticleList({
           <ArticleList
             articles={items}
             basePath={basePath}
+            searchParams={searchParams}
             empty={
               <NoArticles searchParams={searchParams} basePath={basePath} />
             }

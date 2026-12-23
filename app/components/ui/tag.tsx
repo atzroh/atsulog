@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Folder, BookOpen, Tag as TagIcon, X } from "lucide-react";
+import { Highlight } from "@/app/components/ui/highlight";
 
 type TagVariant = "tag" | "category" | "series";
 
@@ -11,6 +12,10 @@ type TagProps = {
   removable?: boolean;
   /** Shown after the label, e.g. the number of articles. */
   count?: number;
+  /** Search terms to mark in the label. */
+  terms?: string[];
+  /** False keeps the scroll position when followed. */
+  scroll?: boolean;
 };
 
 const VARIANTS: Record<TagVariant, string> = {
@@ -35,6 +40,8 @@ export function Tag({
   variant = "tag",
   removable = false,
   count,
+  terms = [],
+  scroll,
 }: TagProps) {
   const Icon = ICONS[variant];
 
@@ -43,7 +50,9 @@ export function Tag({
   const content = (
     <>
       <Icon className="size-3" aria-hidden="true" />
-      <span>{label}</span>
+      <span>
+        <Highlight text={label} terms={terms} />
+      </span>
       {count !== undefined && (
         <span className="opacity-60 tabular-nums">{count}</span>
       )}
@@ -55,6 +64,7 @@ export function Tag({
     return (
       <Link
         href={href}
+        scroll={scroll}
         className={combinedStyles}
         aria-label={removable ? `Remove ${label}` : undefined}
       >
