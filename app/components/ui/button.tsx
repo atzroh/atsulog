@@ -1,7 +1,7 @@
 import { LucideIcon } from "lucide-react";
 import { ReactNode } from "react";
 
-type ButtonVariant = "primary" | "round" | "roundStrong";
+type ButtonVariant = "round" | "roundStrong";
 
 type ButtonProps = {
   children: ReactNode;
@@ -23,20 +23,18 @@ const ROUND =
   "px-5 py-2 text-xs uppercase tracking-[0.18em] rounded-full bg-white hover:border-sky-600 hover:text-sky-600 cursor-pointer";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary:
-    "px-4 py-2 text-sm font-medium rounded-lg bg-gray-900 text-white hover:bg-gray-800 border-transparent",
   round: `${ROUND} border-gray-200 text-muted`,
   roundStrong: `${ROUND} border-foreground text-foreground`,
 };
 
-/** A button with the site's primary and round styles. */
+/** A pill button; `roundStrong` marks the main action. */
 export function Button({
   children,
   onClick,
   type = "button",
   name,
   value,
-  variant = "primary",
+  variant = "round",
   icon: Icon,
   disabled,
   className = "",
@@ -50,12 +48,7 @@ export function Button({
       disabled={disabled}
       className={`${BASE_STYLES} ${VARIANTS[variant]} ${className}`}
     >
-      {Icon &&
-        (variant === "primary" ? (
-          <Icon className="size-4" />
-        ) : (
-          <Icon className="size-3.5" strokeWidth={1.5} />
-        ))}
+      {Icon && <Icon className="size-3.5" strokeWidth={1.5} />}
       <span>{children}</span>
     </button>
   );
