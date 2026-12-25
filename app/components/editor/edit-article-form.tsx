@@ -1,19 +1,11 @@
 "use client";
 
-import {
-  Save,
-  BookOpen,
-  Type,
-  Folder,
-  Tag,
-  FileText,
-  Check,
-} from "lucide-react";
+import { Save, FileText, Check } from "lucide-react";
 import type {
+  ArticleFilters,
   ArticleMetadata,
-  TaxonomyCandidates,
 } from "@/app/lib/article/article-types";
-import { FormField } from "@/app/components/ui/form-field";
+import { TaxonomyPicker } from "@/app/components/editor/taxonomy-picker";
 import { MarkdownField } from "@/app/components/markdown/markdown-field";
 import { Button } from "@/app/components/ui/button";
 import { useArticleEditor } from "@/app/lib/editor/use-article-editor";
@@ -23,7 +15,7 @@ type EditArticleFormProps = {
   content: string;
   action: (formData: FormData) => Promise<void>;
   articles: ArticleMetadata[];
-  candidates?: TaxonomyCandidates;
+  taxonomies: ArticleFilters;
 };
 
 /** The create and edit form; MarkdownField handles the body and its preview. */
@@ -32,7 +24,7 @@ export function EditArticleForm({
   content,
   action,
   articles,
-  candidates,
+  taxonomies,
 }: EditArticleFormProps) {
   const {
     currentContent,
@@ -40,61 +32,68 @@ export function EditArticleForm({
     series,
     category,
     tags,
-    tagCandidates,
     isSubmitting,
     setCurrentContent,
     setTitle,
     setCategory,
+    setTags,
     handleSeriesChange,
-    handleTagsChange,
     handleSubmitAction,
   } = useArticleEditor({
     metadata,
     initialContent: content,
     action,
     articles,
-    candidates,
   });
   const { published } = metadata;
   const publishLabel = published ? "Save Changes" : "Publish";
 
   return (
     <form action={handleSubmitAction} className="space-y-8 pb-20">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-        <FormField
-          id="series"
-          value={series}
-          onChange={handleSeriesChange}
-          required={false}
-          candidates={candidates?.series}
-          placeholder="Optional series name"
-          icon={BookOpen}
-        />
-        <FormField
+      <div className="space-y-5">
+        <input
+          type="text"
           id="title"
+          name="title"
+          aria-label="Title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
+          required
           placeholder="Article title"
-          icon={Type}
+          autoComplete="off"
+          className="w-full pt-1.5 pb-2.5 bg-transparent border-b border-gray-200 text-2xl focus:outline-none focus:border-sky-600 transition-colors placeholder:text-gray-400"
         />
-        <FormField
-          id="category"
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          candidates={candidates?.categories}
-          placeholder="e.g. Technology"
-          icon={Folder}
-        />
-        <FormField
-          id="tags"
-          name="tags"
-          value={tags}
-          onChange={handleTagsChange}
-          required={false}
-          candidates={tagCandidates}
-          placeholder="tag1, tag2, ..."
-          icon={Tag}
-        />
+        <dl className="grid gap-x-3 gap-y-1.5 rounded-lg border border-gray-200 px-5 py-4 sm:grid-cols-[4.5rem_1fr] sm:gap-y-3">
+          <TaxonomyPicker
+            name="series"
+            title="Series"
+            variant="series"
+            values={series ? [series] : []}
+            options={taxonomies.series}
+            onChange={([value = ""]) => handleSeriesChange(value)}
+            placeholder="None"
+          />
+          <TaxonomyPicker
+            name="category"
+            title="Category"
+            variant="category"
+            values={category ? [category] : []}
+            options={taxonomies.category}
+            onChange={([value = ""]) => setCategory(value)}
+            placeholder="Choose or type"
+            required
+          />
+          <TaxonomyPicker
+            name="tags"
+            title="Tags"
+            variant="tag"
+            values={tags}
+            options={taxonomies.tag}
+            onChange={setTags}
+            placeholder="Add tag"
+            multiple
+          />
+        </dl>
       </div>
 
       <MarkdownField value={currentContent} onChange={setCurrentContent} />

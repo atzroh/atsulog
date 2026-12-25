@@ -111,13 +111,13 @@ export function resolvePage(
 export function suggestSeriesDefaults(
   series: string,
   articles: ArticleMetadata[],
-  current: { title: string; category: string; tags: string },
-): { title?: string; category?: string; tags?: string } {
+  current: { title: string; category: string; tags: string[] },
+): { title?: string; category?: string; tags?: string[] } {
   const inSeries = articles
     .filter((article) => article.series === series)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const previous = inSeries.at(-1);
-  const suggestion: { title?: string; category?: string; tags?: string } = {};
+  const suggestion: { title?: string; category?: string; tags?: string[] } = {};
 
   if (current.title.trim() === "" || /#\d{3}$/.test(current.title)) {
     suggestion.title = `${series}#${String(inSeries.length).padStart(3, "0")}`;
@@ -127,8 +127,8 @@ export function suggestSeriesDefaults(
     if (current.category === "" || current.category === "General") {
       suggestion.category = previous.category;
     }
-    if (current.tags.trim() === "") {
-      suggestion.tags = previous.tags.join(", ");
+    if (current.tags.length === 0) {
+      suggestion.tags = previous.tags;
     }
   }
   return suggestion;

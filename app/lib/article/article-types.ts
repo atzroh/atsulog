@@ -30,19 +30,6 @@ export type ArticleSearchParams = {
   order?: string | string[];
 };
 
-/**
- * Autocomplete candidates, as produced by getTaxonomies(). All optional, since
- * a caller may offer suggestions for only some fields.
- */
-export type TaxonomyCandidates = {
-  tags?: string[];
-  categories?: string[];
-  series?: string[];
-};
-
-/** Sorted unique tags, categories and series. */
-export type Taxonomies = Required<TaxonomyCandidates>;
-
 /** An article in a list; a keyword found in the body brings the text around it. */
 export type ArticleListing = ArticleMetadata & { excerpt?: string };
 

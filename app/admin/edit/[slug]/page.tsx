@@ -52,7 +52,7 @@ export default async function EditArticlePage({
         content={detail.content}
         action={handleSave}
         articles={articles}
-        candidates={taxonomies}
+        taxonomies={taxonomies}
       />
       <PageNav label="Article edit navigation">
         <PageNavLink href="/admin/edit" icon={ArrowLeft}>

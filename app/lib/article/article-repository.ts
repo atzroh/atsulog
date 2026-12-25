@@ -16,7 +16,6 @@ import type {
   FilterKey,
   SeriesNeighbors,
   TagCount,
-  Taxonomies,
 } from "@/app/lib/article/article-types";
 import {
   getParam,
@@ -186,23 +185,26 @@ export async function getArticleContents(): Promise<
   return rows.map(({ slug, title, content }) => ({ slug, title, content }));
 }
 
-/** Every tag, category and series, drafts included; for the editor's suggestions. */
-export async function getTaxonomies(): Promise<Taxonomies> {
+/** Every series, category and tag, drafts included, most articles first; for the editor. */
+export async function getTaxonomies(): Promise<ArticleFilters> {
   await connection();
   const db = getArticleDb();
 
-  const column = (sql: string) =>
-    (db.prepare(sql).all() as { value: string }[]).map((row) => row.value);
+  const options = (column: string, table: string) =>
+    (
+      db
+        .prepare(
+          `SELECT ${column} AS value, COUNT(*) AS count FROM ${table}
+           WHERE COALESCE(${column}, '') != ''
+           GROUP BY ${column} ORDER BY count DESC, value`,
+        )
+        .all() as ArticleFilters[FilterKey]
+    ).map(({ value, count }) => ({ value, count }));
 
   return {
-    tags: column("SELECT DISTINCT tag AS value FROM article_tags ORDER BY 1"),
-    categories: column(
-      "SELECT DISTINCT category AS value FROM articles ORDER BY 1",
-    ),
-    series: column(
-      `SELECT DISTINCT series AS value FROM articles
-       WHERE COALESCE(series, '') != '' ORDER BY 1`,
-    ),
+    series: options("series", "articles"),
+    category: options("category", "articles"),
+    tag: options("tag", "article_tags"),
   };
 }
 

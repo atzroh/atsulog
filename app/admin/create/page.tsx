@@ -48,7 +48,7 @@ export default async function NewArticlePage() {
         content=""
         action={handleCreate}
         articles={articles}
-        candidates={taxonomies}
+        taxonomies={taxonomies}
       />
       <PageNav label="Create navigation">
         <PageNavLink href="/admin" icon={ArrowLeft}>
