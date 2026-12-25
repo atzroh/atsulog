@@ -73,9 +73,7 @@ function textOf(node: Nodes): string {
   if (node.type === "html") return "";
   if ("value" in node) return node.value;
   if (!("children" in node)) return "";
-  return node.children
-    .map(textOf)
-    .join(node.type === "tableRow" ? " " : "");
+  return node.children.map(textOf).join(node.type === "tableRow" ? " " : "");
 }
 
 function collapse(text: string): string {

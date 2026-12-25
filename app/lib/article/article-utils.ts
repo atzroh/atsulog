@@ -146,8 +146,7 @@ export function taxonomyHref(
 ): string {
   const tags = splitTags(getParam(searchParams.tag));
   return buildArticleSearchUrl(basePath, searchParams, {
-    [key]:
-      key === "tag" ? [...new Set([...tags, value])].join(",") : value,
+    [key]: key === "tag" ? [...new Set([...tags, value])].join(",") : value,
     page: null,
   });
 }

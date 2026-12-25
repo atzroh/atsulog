@@ -26,11 +26,7 @@ export default async function ArticlesPage({
   const resolvedSearchParams = await searchParams;
 
   const [page, filters] = await Promise.all([
-    searchArticles(
-      resolvedSearchParams,
-      "listed",
-      siteConfig.articlesPerPage,
-    ),
+    searchArticles(resolvedSearchParams, "listed", siteConfig.articlesPerPage),
     getArticleFilters(resolvedSearchParams, "listed"),
   ]);
 

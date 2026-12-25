@@ -1,5 +1,8 @@
 import { useState } from "react";
-import type { ArticleFilters, FilterKey } from "@/app/lib/article/article-types";
+import type {
+  ArticleFilters,
+  FilterKey,
+} from "@/app/lib/article/article-types";
 import { splitTags } from "@/app/lib/article/article-utils";
 
 type TaxonomyOption = ArticleFilters[FilterKey][number];

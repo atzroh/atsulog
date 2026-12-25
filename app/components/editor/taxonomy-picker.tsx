@@ -2,7 +2,10 @@
 
 import { useId } from "react";
 import { Tag } from "@/app/components/ui/tag";
-import type { ArticleFilters, FilterKey } from "@/app/lib/article/article-types";
+import type {
+  ArticleFilters,
+  FilterKey,
+} from "@/app/lib/article/article-types";
 import { useTaxonomyPicker } from "@/app/lib/editor/use-taxonomy-picker";
 
 type TaxonomyPickerProps = {
@@ -83,7 +86,9 @@ export function TaxonomyPicker({
           onClick={openOptions}
           onBlur={handleBlur}
           required={required && values.length === 0}
-          placeholder={multiple || values.length === 0 ? placeholder : undefined}
+          placeholder={
+            multiple || values.length === 0 ? placeholder : undefined
+          }
           autoComplete="off"
           className="flex-1 min-w-24 py-0.5 bg-transparent text-sm focus:outline-none placeholder:text-gray-400"
         />
@@ -95,7 +100,12 @@ export function TaxonomyPicker({
           className="absolute inset-x-0 top-full z-10 mt-1.5 rounded-lg border border-gray-200 bg-white p-2 shadow-lg sm:-inset-x-3"
         >
           <div className="flex flex-wrap items-center gap-1">
-            <ul id={listId} role="listbox" aria-label={title} className="contents">
+            <ul
+              id={listId}
+              role="listbox"
+              aria-label={title}
+              className="contents"
+            >
               {choices.map(({ value, count }, index) => (
                 <li
                   key={value}
