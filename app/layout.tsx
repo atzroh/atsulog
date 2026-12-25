@@ -9,6 +9,7 @@ import { GaOptOut } from "@/app/components/analytics/ga-opt-out";
 import { SocialLinks } from "@/app/components/ui/social-links";
 import { AuthorLine } from "@/app/components/ui/author-line";
 import { NavLink } from "@/app/components/ui/nav-link";
+import { SiteMark } from "@/app/components/ui/site-mark";
 import { getGitHubProfile } from "@/app/lib/github/github-profile";
 import "./globals.css";
 
@@ -58,8 +59,9 @@ export default async function RootLayout({
             <div className="flex items-center gap-2 border-b border-gray-200 py-3 uppercase">
               <Link
                 href="/"
-                className="text-[15px] tracking-wider text-foreground sm:mr-1"
+                className="flex items-center gap-2.5 text-[15px] tracking-wider text-foreground sm:mr-1"
               >
+                <SiteMark className="size-[22px]" />
                 {siteConfig.title}
               </Link>
               {authenticated && (
